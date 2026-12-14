@@ -53,7 +53,7 @@ api -X PUT "$CHORD_BASE_URL/v1/workspaces/$CHORD_WORKSPACE_ID/mcp-servers/$CHORD
   -H 'Content-Type: application/json' --data '{"enabled": true}'
 echo
 
-echo "== discover tools (no body, must list the six names above)"
+echo "== discover tools (no body, must list the seven names above)"
 api -X POST "$CHORD_BASE_URL/v1/workspaces/$CHORD_WORKSPACE_ID/mcp-servers/$CHORD_MCP_SERVER_ID/tools"
 echo
 
