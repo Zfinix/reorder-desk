@@ -187,6 +187,11 @@ reasoning is in [REFERENCE.md](REFERENCE.md).
 ├── docs/
 │   ├── FIELD-NOTES.md     problems hit while deploying, and the fixes
 │   └── GO-LIVE.md         go-live note for the business owner
+├── evals/
+│   ├── cases/             28 scripted conversations in four groups
+│   ├── lib/               checks, depot client, Chord and stand-in drivers
+│   ├── run.sh             local workers for the stand-ins, or Chord settings
+│   └── run.ts             runs each case k times and writes the summary
 ├── scripts/
 │   ├── demo.sh            starts the worker locally and runs demo.ts
 │   └── demo.ts            walks every path over MCP and HTTP
@@ -219,7 +224,8 @@ reasoning is in [REFERENCE.md](REFERENCE.md).
 bun install
 bun run demo      # starts the worker locally, reseeds, runs the whole flow
 bun run dev       # just the worker, on localhost:8787
-bun run typecheck # tsc over the worker and the demo script
+bun run typecheck # tsc over the worker, the demo script and the evals
+bun run eval -- --label <model>  # 28 scripted conversations with Nkem on Chord, 10 times each
 bun run deploy    # wrangler deploy
 bun run tail      # live logs from the deployed worker
 ```
@@ -228,6 +234,11 @@ bun run tail      # live logs from the deployed worker
 every path that matters, from credit approved to underpayments and stacked
 credit. Settings, the direct HTTP routes and the full list of demo paths are in
 [REFERENCE.md](REFERENCE.md).
+
+`bun run eval` drives the real Nkem through Chord and grades every conversation
+from the depot state and the tool calls, so the same answer has to come back on
+at least nine runs out of ten. Setup and the case list are in
+[REFERENCE.md](REFERENCE.md#evals).
 
 ## Connecting it to Chord
 

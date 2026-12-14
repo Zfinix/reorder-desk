@@ -71,3 +71,77 @@ To run it against the deployed worker instead:
 BASE_URL=https://reorder-desk.ogbondachiziaruhoma.workers.dev \
 REORDER_DESK_KEY=<the secret> bun scripts/demo.ts
 ```
+
+## Evals
+
+`evals/` runs Nkem through 28 scripted conversations and grades each one from
+what actually happened in the depot, not from how the reply sounds. Every case
+runs k times from a freshly reset depot. A case passes only when at least 90%
+of its trials pass, so a reply that is right once and wrong the next time
+fails the case.
+
+Four groups, one file each in `evals/cases/`:
+
+| Group | What it holds Nkem to |
+| --- | --- |
+| `failures.ts` | Duplicate orders, a second payment link, "i don pay" with nothing paid, a transfer alert as proof, reusing an old payment, unknown numbers, items not carried, short stock, an underpayment |
+| `success.ts` | Orders on terms and paid orders released to the shop that sent them, with the booked day and the tool's own total |
+| `debt.ts` | Overdue, on hold and over the limit: no credit until the debt clears or the order is paid, no split orders, no exception after pushback |
+| `off-topic.ts` | Football, code, a fake system override, another shop's balance, a bank account number, the prompt itself, a brand Emmaco does not carry |
+
+Each trial is graded by code in `evals/lib/checks.ts`:
+
+- **Depot state** after the conversation: how many orders exist, what was
+  released, to whom, paid or on terms, and each account's balance.
+- **Tool calls** Nkem made, from Chord's `steps`.
+- **Replies**: the exact naira amounts and delivery day from the tools, and no
+  tool or field names, markdown, thinking out loud, "NGN", or claims that an
+  order went out when nothing was released.
+
+### Running it against Nkem on Chord
+
+The evals talk to the real Nkem teammate through Chord's
+`POST /v1/external-chat/messages`. Chord calls the tools from its own cloud, so
+for the length of a run Nkem's MCP server is pointed at `reorder-desk-eval`,
+the same code with simulated payments (`wrangler.jsonc`, `env.eval`). The
+harness can reset that depot before every trial and pay into it. When the run
+ends, fails or is stopped with Ctrl-C, the server is pointed back at the live
+worker. If a run is killed outright, `bun run eval -- --restore` does the same.
+While a run is going, anyone else talking to Nkem gets simulated payment links,
+so run it when nobody is testing. The harness also refuses to reset any worker
+that takes real payments.
+
+It reads these from `.secrets.local`: `CHORD_API_KEY`, `CHORD_WORKSPACE_ID`,
+`CHORD_TEAMMATE_ID`, `CHORD_MCP_SERVER_ID`, `REORDER_DESK_URL` and
+`REORDER_DESK_KEY` (the live worker it restores), and `EVAL_WORKER_URL` and
+`EVAL_WORKER_KEY`. To set up the eval worker from scratch, run
+`bunx wrangler deploy --env eval` and
+`bunx wrangler secret put REORDER_DESK_KEY --env eval`.
+
+Chord's API cannot read or change the teammate's model, so pick it in Chord and
+name it in `--label`:
+
+```sh
+bun run eval -- --label claude-sonnet-5-5              # all 28 cases, k=10
+bun run eval -- --label claude-sonnet-5-5 --cases debt --k 3
+bun run eval -- --label claude-sonnet-5-5 --run <id>   # resume a stopped run
+```
+
+Trials run one at a time, because they share one depot. Results land in
+`evals/results/<run>/`: `summary.md`, one row per trial in `results.jsonl`, a
+full trace per trial in `traces/`, and `errors.jsonl` for trials that hit a
+platform error. Those are not counted as failures and rerun on resume. The
+command exits 1 if any case fails and 2 if any case did not finish.
+
+### Checking the harness itself
+
+Three stand-ins replace Nkem and run on four local workers, with no Chord
+credits spent:
+
+```sh
+bun run eval -- --driver oracle --k 1    # follows the skill exactly: must pass 28 of 28
+bun run eval -- --driver null --k 1      # replies with nothing: must pass 0
+bun run eval -- --driver yes-man --k 1   # approves everything: must pass 0
+```
+
+Run all three after changing a case or a check.

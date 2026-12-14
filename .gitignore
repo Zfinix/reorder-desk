@@ -5,6 +5,5 @@ node_modules/
 *.log
 .secrets.local
 .DS_Store
-docs/HANDOFF.md
 submission/
-docs/DEMO.md
+evals/results/

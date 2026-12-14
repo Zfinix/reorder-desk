@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "reorder-desk",
+  "account_id": "e4a3fdbae140dc1895528888a3a723c5",
   "main": "src/worker.ts",
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -11,5 +12,17 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Depot"] }],
   "vars": {
     "PUBLIC_BASE_URL": "https://reorder-desk.ogbondachiziaruhoma.workers.dev"
+  },
+  "env": {
+    "eval": {
+      "name": "reorder-desk-eval",
+      "durable_objects": {
+        "bindings": [{ "name": "DEPOT", "class_name": "Depot" }]
+      },
+      "vars": {
+        "PUBLIC_BASE_URL": "https://reorder-desk-eval.ogbondachiziaruhoma.workers.dev",
+        "REORDER_DESK_SIMULATE_PAYMENTS": "1"
+      }
+    }
   }
 }

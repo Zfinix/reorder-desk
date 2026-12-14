@@ -9,8 +9,9 @@
     "deploy": "wrangler deploy",
     "demo": "bash scripts/demo.sh",
     "tail": "wrangler tail",
-    "typecheck": "tsc -p . && tsc -p scripts",
-    "types": "wrangler types"
+    "typecheck": "tsc -p . && tsc -p scripts && tsc -p evals",
+    "types": "wrangler types",
+    "eval": "bash evals/run.sh"
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.3.1",
